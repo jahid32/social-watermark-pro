@@ -1,0 +1,18 @@
+{
+    "name": "gemini/social-watermark-pro",
+    "description": "Adds a customizable watermark to featured images for social media sharing.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "Gemini",
+            "email": "gemini@google.com"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "SocialWatermarkPro\\": "src/"
+        }
+    },
+    "require": {}
+}
