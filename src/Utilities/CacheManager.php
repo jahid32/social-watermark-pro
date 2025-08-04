@@ -52,7 +52,7 @@ class CacheManager {
      */
     public function clear_cache() {
         if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( $_POST['_wpnonce'], 'swp_clear_cache' ) ) {
-            return;
+            wp_die( __( 'Invalid nonce.', 'social-watermark-pro' ) );
         }
 
         $files = glob( $this->cache_dir_path . '*' );
@@ -61,6 +61,9 @@ class CacheManager {
                 unlink( $file );
             }
         }
+
+        wp_redirect( add_query_arg( 'swp_cache_cleared', 'true', admin_url( 'options-general.php?page=social-watermark-pro' ) ) );
+        exit;
     }
 
     /**

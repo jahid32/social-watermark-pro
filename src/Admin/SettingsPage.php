@@ -63,6 +63,11 @@ class SettingsPage {
         ?>
         <div class="wrap">
             <h1><?php echo esc_html__( 'Social Watermark Settings', 'social-watermark-pro' ); ?></h1>
+            <?php if ( isset( $_GET['swp_cache_cleared'] ) && 'true' === $_GET['swp_cache_cleared'] ) : ?>
+                <div class="notice notice-success is-dismissible">
+                    <p><?php esc_html_e( 'Watermark cache cleared successfully.', 'social-watermark-pro' ); ?></p>
+                </div>
+            <?php endif; ?>
             <form method="post" action="options.php">
                 <?php
                 settings_fields( 'swp_settings' );

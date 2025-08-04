@@ -40,7 +40,13 @@ class Watermarker {
 
         $watermark_path = get_attached_file( $watermark_id );
 
-        if ( ! file_exists( $original_image_path ) || ! file_exists( $watermark_path ) ) {
+        if ( ! file_exists( $original_image_path ) ) {
+            error_log( 'Social Watermark Pro: Original image not found at ' . $original_image_path );
+            return '';
+        }
+
+        if ( ! file_exists( $watermark_path ) ) {
+            error_log( 'Social Watermark Pro: Watermark image not found at ' . $watermark_path );
             return '';
         }
 
@@ -54,9 +60,35 @@ class Watermarker {
         }
 
         $original_image = imagecreatefromstring( file_get_contents( $original_image_path ) );
-        $watermark      = imagecreatefrompng( $watermark_path );
+        if ( ! $original_image ) {
+            error_log( 'Social Watermark Pro: Failed to create image from original: ' . $original_image_path );
+            return '';
+        }
 
-        if ( ! $original_image || ! $watermark ) {
+        $watermark_type = exif_imagetype( $watermark_path );
+        $watermark = null;
+        switch ( $watermark_type ) {
+            case IMAGETYPE_GIF:
+                $watermark = imagecreatefromgif( $watermark_path );
+                break;
+            case IMAGETYPE_JPEG:
+                $watermark = imagecreatefromjpeg( $watermark_path );
+                break;
+            case IMAGETYPE_PNG:
+                $watermark = imagecreatefrompng( $watermark_path );
+                break;
+            case IMAGETYPE_AVIF:
+                 if (function_exists('imagecreatefromavif')) {
+                    $watermark = imagecreatefromavif( $watermark_path );
+                } else {
+                    error_log( 'Social Watermark Pro: AVIF support is not enabled in this PHP environment.' );
+                }
+                break;
+        }
+
+        if ( ! $watermark ) {
+            error_log( 'Social Watermark Pro: Failed to create image from watermark: ' . $watermark_path . ' (type: ' . $watermark_type . ')' );
+            imagedestroy($original_image);
             return '';
         }
 
@@ -86,7 +118,14 @@ class Watermarker {
         );
 
         // Save the watermarked image
-        imagepng( $original_image, $cached_image_path );
+        $this->cache_manager->ensure_directory_exists();
+        $saved = imagepng( $original_image, $cached_image_path );
+        if ( ! $saved ) {
+            error_log( 'Social Watermark Pro: Failed to save watermarked image to ' . $cached_image_path . '. Check file permissions.' );
+            imagedestroy( $original_image );
+            imagedestroy( $watermark );
+            return '';
+        }
 
         // Free up memory
         imagedestroy( $original_image );
@@ -158,7 +197,7 @@ class Watermarker {
      * @param int    $opacity
      */
     private function apply_opacity( &$image, int $opacity ) {
-        $opacity = ( 100 - $opacity ) * 1.27;
+        $opacity = (int) ( ( 100 - $opacity ) * 1.27 );
         imagefilter( $image, IMG_FILTER_COLORIZE, 0, 0, 0, $opacity );
     }
 }

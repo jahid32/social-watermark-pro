@@ -26,7 +26,20 @@ class OpenGraph {
         add_filter( 'wpseo_opengraph_image', [ $this, 'filter_opengraph_image' ], 10, 1 );
         add_filter( 'rank_math/opengraph/facebook/image', [ $this, 'filter_opengraph_image' ], 10, 1 );
         add_filter( 'rank_math/opengraph/twitter/image', [ $this, 'filter_opengraph_image' ], 10, 1 );
-        add_filter( 'pre_get_document_title', [ $this, 'filter_core_og_image' ], 10, 1 );
+        add_action( 'wp_head', [ $this, 'add_core_og_image_hooks' ], 1 );
+    }
+
+    /**
+     * Adds the necessary hooks for core OG image filtering.
+     */
+    public function add_core_og_image_hooks() {
+        if ( ! is_singular() ) {
+            return;
+        }
+
+        // Remove default image tag
+        remove_action( 'wp_head', 'wp_oembed_add_host_js' );
+        add_filter( 'wp_get_attachment_url', [ $this, 'filter_opengraph_image' ], 10, 2 );
     }
 
     /**
