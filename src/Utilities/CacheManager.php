@@ -34,17 +34,26 @@ class CacheManager {
     /**
      * Ensures the cache directory exists and is protected.
      */
-    public function ensure_directory_exists() {
+    public function ensure_directory_exists(): bool {
         if ( ! is_dir( $this->cache_dir_path ) ) {
-            wp_mkdir_p( $this->cache_dir_path );
+            if ( ! wp_mkdir_p( $this->cache_dir_path ) ) {
+                error_log( 'Social Watermark Pro: Unable to create cache directory at ' . $this->cache_dir_path . '. Please check file permissions.' );
+                return false;
+            }
         }
 
         // Create .htaccess file for security
         $htaccess_file = $this->cache_dir_path . '.htaccess';
         if ( ! file_exists( $htaccess_file ) ) {
-            $htaccess_content = '# Disable direct access to files\n<Files *.*>\n    Deny from all\n</Files>';
-            file_put_contents( $htaccess_file, $htaccess_content );
+            $htaccess_content = '# Disable direct access to files
+<Files *.*>
+    Deny from all
+</Files>';
+            if ( ! @file_put_contents( $htaccess_file, $htaccess_content ) ) {
+                error_log( 'Social Watermark Pro: Unable to create .htaccess file in cache directory. Please check file permissions.' );
+            }
         }
+        return true;
     }
 
     /**

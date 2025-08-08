@@ -33,6 +33,10 @@ class Watermarker {
      * @return string The URL of the watermarked image.
      */
     public function create_watermarked_image( string $original_image_path, array $settings ): string {
+        if ( ! $this->cache_manager->ensure_directory_exists() ) {
+            return '';
+        }
+
         $watermark_id = $settings['watermark_id'];
         $position     = $settings['position'];
         $opacity      = $settings['opacity'];
@@ -118,7 +122,6 @@ class Watermarker {
         );
 
         // Save the watermarked image
-        $this->cache_manager->ensure_directory_exists();
         $saved = imagepng( $original_image, $cached_image_path );
         if ( ! $saved ) {
             error_log( 'Social Watermark Pro: Failed to save watermarked image to ' . $cached_image_path . '. Check file permissions.' );
