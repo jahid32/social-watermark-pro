@@ -1,0 +1,11 @@
+parameters:
+    level: 5
+    paths:
+        - src
+        - social-watermark-pro.php
+    checkGenericClassInNonGenericObjectType: false
+    scanFiles: []
+    inferPrivatePropertyTypeFromConstructor: true
+    treatPhpDocTypesAsCertain: false
+    reportUnmatchedIgnoredErrors: false
+

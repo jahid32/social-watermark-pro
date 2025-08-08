@@ -3,7 +3,7 @@
  * Plugin Name:       Social Watermark Pro
  * Plugin URI:        https://example.com/plugins/the-basics/
  * Description:       Adds a customizable watermark to featured images for social media sharing.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 5.2
  * Requires PHP:      7.2
  * Author:            Gemini
@@ -18,6 +18,13 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit; // Exit if accessed directly.
 }
 
+/**
+ * Load plugin text domain for translations.
+ */
+add_action( 'plugins_loaded', function() {
+    load_plugin_textdomain( 'social-watermark-pro', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+} );
+
 // Check for Composer's autoloader
 $autoloader = __DIR__ . '/vendor/autoload.php';
 if ( ! is_readable( $autoloader ) ) {
@@ -26,9 +33,9 @@ if ( ! is_readable( $autoloader ) ) {
         echo esc_html__( 'Social Watermark Pro: Composer autoloader not found. Please run "composer install".', 'social-watermark-pro' );
         echo '</p></div>';
     } );
-    add_action('admin_init', function() {
-        deactivate_plugins(plugin_basename(__FILE__));
-    });
+    add_action( 'admin_init', function() {
+        deactivate_plugins( plugin_basename( __FILE__ ) );
+    } );
     return;
 }
 

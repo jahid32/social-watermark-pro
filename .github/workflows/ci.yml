@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php }} • WP ${{ matrix.wp }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.0', '8.1', '8.2', '8.3']
+        wp: ['latest', 'previous']
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer
+          extensions: json, mbstring, zip
+
+      - name: Validate composer
+        run: composer validate --no-interaction --no-ansi
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress --no-ansi
+
+      - name: Lint (PHPCS)
+        run: vendor/bin/phpcs -q
+
+      - name: Static analysis (PHPStan)
+        run: vendor/bin/phpstan analyse --no-progress
+
+      - name: Set up WordPress test env
+        run: |
+          bash bin/wp-install-tests.sh wordpress_test root root localhost ${{ matrix.wp }}
+
+      - name: PHPUnit
+        env:
+          WP_TESTS_DIR: /tmp/wordpress-tests-lib
+        run: vendor/bin/phpunit --colors=always
+
