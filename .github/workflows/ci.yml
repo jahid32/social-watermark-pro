@@ -47,5 +47,5 @@ jobs:
       - name: PHPUnit
         env:
           WP_TESTS_DIR: /tmp/wordpress-tests-lib
-        run: vendor/bin/phpunit --colors=always
+        run: vendor/bin/phpunit --testsuite Unit --colors=always
 

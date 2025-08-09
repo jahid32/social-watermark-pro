@@ -1,0 +1,37 @@
+version: '3.8'
+services:
+  tests-gd:
+    image: wordpress:php8.2-apache
+    environment:
+      - WORDPRESS_DB_HOST=db
+      - WORDPRESS_DB_USER=wp
+      - WORDPRESS_DB_PASSWORD=wp
+      - WORDPRESS_DB_NAME=wp
+    depends_on:
+      - db
+    volumes:
+      - ./:/var/www/html/wp-content/plugins/social-watermark-pro
+    command: bash -lc "apt-get update && apt-get install -y libjpeg62-turbo-dev libpng-dev && docker-php-ext-configure gd --with-jpeg --with-png && docker-php-ext-install gd && vendor/bin/phpunit --testsuite Integration"
+
+  tests-imagick:
+    image: wordpress:php8.2-apache
+    environment:
+      - WORDPRESS_DB_HOST=db
+      - WORDPRESS_DB_USER=wp
+      - WORDPRESS_DB_PASSWORD=wp
+      - WORDPRESS_DB_NAME=wp
+    depends_on:
+      - db
+    volumes:
+      - ./:/var/www/html/wp-content/plugins/social-watermark-pro
+    command: bash -lc "apt-get update && apt-get install -y imagemagick libmagickwand-dev && printf '\nextension=imagick\n' > /usr/local/etc/php/conf.d/imagick.ini && vendor/bin/phpunit --testsuite Integration"
+
+  db:
+    image: mariadb:10.6
+    environment:
+      - MARIADB_ROOT_PASSWORD=wp
+      - MARIADB_DATABASE=wp
+      - MARIADB_USER=wp
+      - MARIADB_PASSWORD=wp
+    ports:
+      - "3307:3306"

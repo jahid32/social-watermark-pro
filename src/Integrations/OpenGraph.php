@@ -2,6 +2,8 @@
 
 namespace SocialWatermarkPro\Integrations;
 
+defined( 'ABSPATH' ) || exit;
+
 use SocialWatermarkPro\Image\Watermarker;
 
 /**
@@ -33,16 +35,19 @@ class OpenGraph {
         $is_seopress_active = is_plugin_active( 'wp-seopress/seopress.php' );
 
         if ( $is_yoast_active ) {
-            add_filter( 'wpseo_opengraph_image', [ $this, 'filter_opengraph_url' ] );
+            // Yoast may pass a string or an array of image URLs; handle both and run after Yoast.
+            add_filter( 'wpseo_opengraph_image', [ $this, 'filter_yoast_opengraph_image' ], 99 );
         }
 
         if ( $is_rankmath_active ) {
-            add_filter( 'rank_math/opengraph/facebook/image', [ $this, 'filter_opengraph_url' ] );
-            add_filter( 'rank_math/opengraph/twitter/image', [ $this, 'filter_opengraph_url' ] );
+            // Ensure we run after Rank Math and affect both Facebook and Twitter graphs.
+            add_filter( 'rank_math/opengraph/facebook/image', [ $this, 'filter_opengraph_url' ], 99 );
+            add_filter( 'rank_math/opengraph/twitter/image', [ $this, 'filter_opengraph_url' ], 99 );
         }
 
         if ( $is_seopress_active ) {
-            add_filter( 'seopress_social_og_thumb', [ $this, 'filter_seopress_og_thumb' ] );
+            // SEOPress expects a full meta tag; run after SEOPress.
+            add_filter( 'seopress_social_og_thumb', [ $this, 'filter_seopress_og_thumb' ], 99 );
         }
 
         // If no major SEO plugin is active, add our own tag.
@@ -67,14 +72,44 @@ class OpenGraph {
     }
 
     /**
-     * Filters the Open Graph image URL for plugins that expect a URL (Yoast, Rank Math).
+     * Filters the Open Graph image for Yoast, which may provide a string or an array.
+     * Returns the same type it receives, updated with the watermarked image if available.
+     *
+     * @param mixed $value Original Yoast value (string URL or string[] of URLs).
+     * @return mixed Same type as input with our watermarked URL applied when possible.
+     */
+    public function filter_yoast_opengraph_image( $value ) {
+        $watermarked_url = $this->get_watermarked_image_url();
+        if ( ! $watermarked_url ) {
+            return $value;
+        }
+
+        if ( is_array( $value ) ) {
+            // Replace the primary image (index 0) or start a new array if empty.
+            if ( empty( $value ) ) {
+                return [ $watermarked_url ];
+            }
+            $value[0] = $watermarked_url;
+            return $value;
+        }
+
+        if ( is_string( $value ) || empty( $value ) ) {
+            return $watermarked_url ?: $value;
+        }
+
+        // Fallback: return original if type is unexpected.
+        return $value;
+    }
+
+    /**
+     * Filters the Open Graph image URL for plugins that expect a URL (Rank Math).
      *
      * @param string $url The original image URL.
      * @return string The new watermarked URL or the original URL.
      */
-    public function filter_opengraph_url( string $url ): string {
+    public function filter_opengraph_url( $url ) : string {
         $watermarked_url = $this->get_watermarked_image_url();
-        return $watermarked_url ?: $url;
+        return $watermarked_url ?: ( is_string( $url ) ? $url : '' );
     }
 
     /**
@@ -83,12 +118,12 @@ class OpenGraph {
      * @param string $html The original HTML meta tag.
      * @return string The new meta tag with the watermarked URL or the original HTML.
      */
-    public function filter_seopress_og_thumb( string $html ): string {
+    public function filter_seopress_og_thumb( $html ) : string {
         $watermarked_url = $this->get_watermarked_image_url();
         if ( $watermarked_url ) {
             return '<meta property="og:image" content="' . esc_url( $watermarked_url ) . '" />';
         }
-        return $html;
+        return is_string( $html ) ? $html : '';
     }
 
     /**
@@ -131,6 +166,7 @@ class OpenGraph {
             'position'     => $options['swp_watermark_position'] ?? 'bottom-right',
             'opacity'      => $options['swp_watermark_opacity'] ?? 75,
             'margin'       => $options['swp_watermark_margin'] ?? 10,
+            'quality'      => isset( $options['swp_jpeg_quality'] ) ? (int) $options['swp_jpeg_quality'] : 85,
         ];
 
         return $this->watermarker->create_watermarked_image( $original_image_path, $settings );

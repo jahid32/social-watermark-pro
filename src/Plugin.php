@@ -2,6 +2,8 @@
 
 namespace SocialWatermarkPro;
 
+defined( 'ABSPATH' ) || exit;
+
 use SocialWatermarkPro\Admin\SettingsPage;
 use SocialWatermarkPro\Integrations\OpenGraph;
 use SocialWatermarkPro\Utilities\CacheManager;
@@ -25,9 +27,10 @@ class Plugin {
     public function __construct() {
         $this->cache_manager = new CacheManager();
 
-        register_activation_hook( __FILE__, [ $this->cache_manager, 'ensure_directory_exists' ] );
-        register_deactivation_hook( __FILE__, [ $this->cache_manager, 'clear_cache' ] );
+        // Purge caches when settings change
+        add_action( 'update_option_swp_settings', [ $this->cache_manager, 'purge_on_settings_change' ], 10, 3 );
 
+        // Hooks are registered in the main plugin file so WP can reach them.
         new SettingsPage( $this->cache_manager );
         new OpenGraph();
     }

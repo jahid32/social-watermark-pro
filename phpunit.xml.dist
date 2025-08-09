@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit bootstrap="tests/bootstrap.php" colors="true">
-    <testsuites>
-        <testsuite name="Plugin Test Suite">
-            <directory>tests</directory>
-        </testsuite>
-    </testsuites>
+<phpunit bootstrap="tests/bootstrap.php" colors="true" cacheResult="false" failOnWarning="false" failOnRisky="false" defaultTestSuite="Unit">
+  <testsuites>
+    <testsuite name="Unit">
+      <directory suffix="Test.php">tests</directory>
+      <exclude>tests/*IntegrationTest.php</exclude>
+    </testsuite>
+    <testsuite name="Integration">
+      <file>tests/WatermarkIntegrationTest.php</file>
+    </testsuite>
+  </testsuites>
 </phpunit>
 
